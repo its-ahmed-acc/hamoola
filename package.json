@@ -16,5 +16,8 @@
     "exceljs": "^4.4.0",
     "puppeteer-core": "^26.3.0",
     "tweetnacl": "^1.0.3"
+  },
+  "dependencies": {
+    "tweetsodium": "^0.0.4"
   }
 }

@@ -5,7 +5,7 @@
  *   GITHUB_TOKEN_FILE=/path/to/token node tools/set-secrets.mjs
  */
 import { readFileSync } from "node:fs";
-import nacl from "tweetnacl";
+import sodium from "tweetsodium";
 
 const OWNER = "its-ahmed-acc";
 const REPO = "hamoola";
@@ -73,9 +73,8 @@ async function putSecret(name, value) {
     console.error("public key failed", key.status, JSON.stringify(key.body).slice(0, 200));
     process.exit(1);
   }
-  const publicKey = nacl.util ? nacl.util.decodeBase64(key.body.key) : Buffer.from(key.body.key, "base64");
-  const secret = Buffer.from(String(value), "utf8");
-  const sealed = nacl.box.seal(secret, publicKey);
+  const publicKey = Buffer.from(key.body.key, "base64");
+  const sealed = sodium.seal(Buffer.from(String(value), "utf8"), publicKey);
   const encrypted = Buffer.from(sealed).toString("base64");
   const result = await api(`/repos/${OWNER}/${REPO}/actions/secrets/${name}`, {
     method: "PUT",
