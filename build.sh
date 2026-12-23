@@ -46,7 +46,18 @@ if [ -z "$JAVAC" ]; then
   echo "build.sh: no javac found (set JAVAC)" >&2
   exit 1
 fi
-KEYTOOL="${KEYTOOL:-$(dirname "$JAVAC")/keytool}"
+KEYTOOL="${KEYTOOL:-}"
+if [ -z "$KEYTOOL" ]; then
+  if command -v keytool >/dev/null 2>&1; then
+    KEYTOOL="keytool"
+  elif [ -x "$(dirname "$JAVAC")/keytool" ]; then
+    KEYTOOL="$(dirname "$JAVAC")/keytool"
+  else
+    for candidate in "$SDK"/jdk-*/bin/keytool /workspace/toolchain/jdk-*/bin/keytool; do
+      if [ -x "$candidate" ]; then KEYTOOL="$candidate"; break; fi
+    done
+  fi
+fi
 
 echo "build.sh: build-tools $(basename "$BT"), platform $(basename "$PLATFORM")"
 
