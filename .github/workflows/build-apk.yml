@@ -43,7 +43,7 @@ jobs:
           HAMOOLA_STORE_PASSWORD: ${{ secrets.HAMOOLA_STORE_PASSWORD }}
           HAMOOLA_KEY_ALIAS: ${{ secrets.HAMOOLA_KEY_ALIAS }}
           HAMOOLA_KEY_PASSWORD: ${{ secrets.HAMOOLA_KEY_PASSWORD }}
-        run: ./check.sh
+        run: bash ./check.sh
 
       - name: upload apk
         uses: actions/upload-artifact@v4
