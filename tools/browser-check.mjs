@@ -119,6 +119,7 @@ const SCREENS = [
   { name: "vehicles", run: "H.app.go('vehicles')" },
   { name: "vehicle", run: "H.app.openVehicle('veh_1')" },
   { name: "reports", run: "H.app.go('reports')" },
+  { name: "reports-bottom", run: "H.app.go('reports'); var b=document.querySelector('[data-testid=\"reports-export\"]'); if (b) b.scrollIntoView({ block: 'center' });" },
   { name: "types", run: "H.app.openTypes()" },
   { name: "data", run: "H.app.go('data')" },
   { name: "form-load", run: "H.app.go('loads'); H.screens.openLoadForm(null, H.app.ctx())" },
@@ -145,6 +146,26 @@ const AUDIT = () => {
     if (rect.right > window.innerWidth + 1 && !scrollable(node.parentElement || document.body)) {
       const text = (node.textContent || "").trim().slice(0, 30);
       problems.push(`past the edge: <${node.tagName.toLowerCase()} class="${node.className}"> right=${Math.round(rect.right)} "${text}"`);
+    }
+  });
+  const exportBtn = document.querySelector('[data-testid="reports-export"]');
+  if (exportBtn) {
+    const rect = exportBtn.getBoundingClientRect();
+    if (rect.height < 43.5) {
+      problems.push(`export button squashed: ${rect.height.toFixed(1)}px`);
+    }
+    // Below the fold is fine when the screen scrolls; clipped is not.
+    const view = document.getElementById("view");
+    const scrolls = view && view.scrollHeight > view.clientHeight + 1;
+    if (rect.bottom > window.innerHeight + 1 && !scrolls) {
+      problems.push(`export button clipped and the screen does not scroll: bottom=${Math.round(rect.bottom)} of ${window.innerHeight}`);
+    }
+  }
+  document.querySelectorAll(".chip").forEach((chip) => {
+    const rect = chip.getBoundingClientRect();
+    const parent = chip.parentElement.getBoundingClientRect();
+    if (rect.left < parent.left - 1 || rect.right > parent.right + 1) {
+      problems.push(`chip cut by its row: "${chip.textContent.trim()}"`);
     }
   });
   const backBtn = document.getElementById("backBtn");

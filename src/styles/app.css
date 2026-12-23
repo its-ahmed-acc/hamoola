@@ -10,11 +10,15 @@ body {
   display: none !important;
 }
 
+/* The shell is exactly one screen tall: the header and the tab bar stay put and
+ * only .view scrolls. A min-height here lets long content push the tab bar off
+ * the bottom of the screen, which is what happened on the reports screen. */
 #app {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--surface);
 }
 
@@ -372,18 +376,14 @@ body {
 }
 
 /* ---------------------------------------------------------------- chips */
+/* A chip row wraps instead of scrolling: a label cut in half reads as broken. */
 .chipbar {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  overflow-x: auto;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
-  scrollbar-width: none;
-}
-
-.chipbar::-webkit-scrollbar {
-  display: none;
 }
 
 .chip {
@@ -403,8 +403,14 @@ body {
   cursor: pointer;
 }
 
+.chipbar-tight {
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+}
+
 .chipbar-tight .chip {
   padding: 0 var(--space-2);
+  font-size: var(--text-xs);
 }
 
 .chip[aria-pressed="true"] {
