@@ -1,0 +1,118 @@
+/* tokens.css - the only place in this project where a raw colour or a raw
+ * pixel value may appear. Everything else consumes these variables.
+ *
+ * Identity: the amber the existing حمولة app and its icon already use, applied
+ * as the single primary colour of a calm neutral surface.
+ *
+ * check.sh skips this file by name; that is the only file it skips.
+ */
+
+:root {
+  /* colour: surfaces and text */
+  --surface: #ffffff;
+  --surface-raised: #f7f7f8;
+  --surface-sunken: #eff0f2;
+  --text: #16181d;
+  --text-muted: #5b6270;
+  --text-inverse: #ffffff;
+  --line: #e3e4e8;
+  --line-strong: #c8cad1;
+
+  /* colour: intent. One primary colour, used only for active actions. */
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --accent-soft: #fdf3e3;
+  --on-accent: #ffffff;
+  --ok: #15803d;
+  --ok-soft: #e8f5ec;
+  --warn: #92400e;
+  --warn-soft: #fdf3e3;
+  --bad: #b91c1c;
+  --bad-soft: #fdeaea;
+  --focus: #1d4ed8;
+  --scrim: rgba(16, 24, 40, 0.42);
+
+  /* spacing: 4/8 grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* one radius for the whole app */
+  --radius: 8px;
+
+  /* type */
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Noto Naskh Arabic", sans-serif;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --leading-tight: 1.3;
+  --leading-normal: 1.5;
+
+  /* elevation: one level is enough for a sheet; lists use borders */
+  --shadow-sheet: 0 12px 32px rgba(16, 24, 40, 0.16);
+
+  /* motion */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0.2, 1);
+
+  /* layers */
+  --z-sticky: 10;
+  --z-overlay: 100;
+  --z-toast: 200;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Every figure in the app lines up across rows. */
+.num,
+.qty,
+.total,
+.count {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Numbers inside RTL text keep their own direction. */
+.ltr-num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

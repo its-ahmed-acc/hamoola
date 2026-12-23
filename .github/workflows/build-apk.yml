@@ -1,0 +1,61 @@
+name: build-apk
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: install node deps
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+
+      - name: signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.HAMOOLA_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "HAMOOLA_KEYSTORE_B64 is not set" >&2; exit 1; fi
+          mkdir -p android/keystore
+          printf '%s' "$KEYSTORE_B64" | base64 -d > android/keystore/hamoola-release.jks
+          ls -l android/keystore/hamoola-release.jks
+
+      - name: gates (includes the APK build and signature check)
+        env:
+          HAMOOLA_KEYSTORE: ${{ github.workspace }}/android/keystore/hamoola-release.jks
+          HAMOOLA_STORE_PASSWORD: ${{ secrets.HAMOOLA_STORE_PASSWORD }}
+          HAMOOLA_KEY_ALIAS: ${{ secrets.HAMOOLA_KEY_ALIAS }}
+          HAMOOLA_KEY_PASSWORD: ${{ secrets.HAMOOLA_KEY_PASSWORD }}
+        run: ./check.sh
+
+      - name: upload apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: hamoola-apk
+          path: build/hamoola-*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: attach the apk to a release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/hamoola-*.apk
+          generate_release_notes: true

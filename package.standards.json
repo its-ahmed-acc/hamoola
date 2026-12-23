@@ -1,0 +1,12 @@
+{
+  "devDependencies": {
+    "knip": "^5.0.0",
+    "typescript": "^5.6.0",
+    "zod": "^3.23.0"
+  },
+  "scripts": {
+    "check:standards": "./check.sh",
+    "check:imports": "node scripts/checks/imports_check.mjs .",
+    "check:dead-code": "knip"
+  }
+}
