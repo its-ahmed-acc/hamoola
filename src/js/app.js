@@ -9,6 +9,7 @@
     { id: 'home', label: 'الرئيسية', icon: 'home', title: 'حمولة' },
     { id: 'loads', label: 'التكعيبات', icon: 'list', title: 'التكعيبات' },
     { id: 'vehicles', label: 'العربيات', icon: 'truck', title: 'العربيات' },
+    { id: 'reports', label: 'التقارير', icon: 'chart', title: 'التقارير' },
     { id: 'data', label: 'البيانات', icon: 'data', title: 'البيانات' }
   ];
 
@@ -102,6 +103,7 @@
       if (tab.id === 'home') { node = H.screens.home(ctx()); }
       else if (tab.id === 'loads') { node = H.screens.loads(ctx()); }
       else if (tab.id === 'vehicles') { node = H.screens.vehicles(ctx()); }
+      else if (tab.id === 'reports') { node = H.screens.reports(ctx()); }
       else { node = H.screens.data(ctx()); }
     }
 

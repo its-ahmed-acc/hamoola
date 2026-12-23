@@ -222,8 +222,10 @@
     return wb;
   }
 
-  // ISO order in the name so a folder of exports sorts by date.
-  function fileName(prefix) {
+  // ISO order in the name so a folder of exports sorts by date. With a period
+  // the two ends are in the name, which is what management asks for.
+  function fileName(prefix, from, to) {
+    if (from && to) { return prefix + '-' + from + '_' + to + '.xlsx'; }
     return prefix + '-' + F.todayISO() + '.xlsx';
   }
 

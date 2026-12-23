@@ -118,6 +118,7 @@ const SCREENS = [
   { name: "loads", run: "H.app.go('loads')" },
   { name: "vehicles", run: "H.app.go('vehicles')" },
   { name: "vehicle", run: "H.app.openVehicle('veh_1')" },
+  { name: "reports", run: "H.app.go('reports')" },
   { name: "types", run: "H.app.openTypes()" },
   { name: "data", run: "H.app.go('data')" },
   { name: "form-load", run: "H.app.go('loads'); H.screens.openLoadForm(null, H.app.ctx())" },

@@ -403,6 +403,10 @@ body {
   cursor: pointer;
 }
 
+.chipbar-tight .chip {
+  padding: 0 var(--space-2);
+}
+
 .chip[aria-pressed="true"] {
   background: var(--accent-soft);
   border-color: var(--accent);

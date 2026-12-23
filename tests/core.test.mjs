@@ -99,6 +99,18 @@ test("the weekday matches the calendar", () => {
   assert.equal(date.getDay(), 3);
 });
 
+test("report periods are computed from the calendar, not from a guess", () => {
+  const week = F.lastNDaysRange("2026-12-23", 7);
+  assert.equal(week.from, "2026-12-17");
+  assert.equal(week.to, "2026-12-23");
+  const prev = F.prevMonthRange("2027-01-15");
+  assert.equal(prev.from, "2026-12-01");
+  assert.equal(prev.to, "2026-12-31");
+  const prevFeb = F.prevMonthRange("2028-03-31");
+  assert.equal(prevFeb.from, "2028-02-01");
+  assert.equal(prevFeb.to, "2028-02-29");
+});
+
 test("addDays crosses month and year boundaries", () => {
   assert.equal(F.addDays("2026-12-31", 1), "2027-01-01");
   assert.equal(F.addDays("2026-03-01", -1), "2026-02-28");

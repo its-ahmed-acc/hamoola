@@ -722,6 +722,158 @@
     return wrap;
   }
 
+  var reportRange = { key: 'month', from: '', to: '' };
+
+  function reportPeriod() {
+    var today = F.todayISO();
+    if (reportRange.key === 'month') { return F.monthRange(today); }
+    if (reportRange.key === 'prev') { return F.prevMonthRange(today); }
+    if (reportRange.key === 'week') { return F.lastNDaysRange(today, 7); }
+    if (reportRange.key === 'all') { return { from: '', to: '' }; }
+    return { from: reportRange.from, to: reportRange.to };
+  }
+
+  function reportTable(head, rows, totalLabel, totals) {
+    var table = h('table', { class: 'grid' },
+      h('thead', {}, h('tr', {},
+        head.map(function (cell, index) {
+          return h('th', { class: index === 0 ? null : 'end', text: cell });
+        })
+      )),
+      h('tbody', {},
+        rows.map(function (row) {
+          return h('tr', {},
+            h('td', { text: row[0] }),
+            h('td', { class: 'end num', text: row[1] }),
+            h('td', { class: 'end num', text: row[2] })
+          );
+        }),
+        h('tr', { class: 'total' },
+          h('td', { text: totalLabel }),
+          h('td', { class: 'end num', text: totals.count }),
+          h('td', { class: 'end num', text: F.formatQty(totals.qty) })
+        )
+      )
+    );
+    return h('div', { class: 'tablewrap' }, table);
+  }
+
+  function reports(ctx) {
+    var store = H.store;
+    var period = reportPeriod();
+    var loads = store.filterLoads(period);
+    var totals = store.totals(loads);
+    var wrap = h('div', { 'data-testid': 'screen-reports' });
+
+    var chips = h('div', { class: 'chipbar chipbar-tight' });
+    [['month', 'الشهر'], ['prev', 'السابق'], ['week', '٧ أيام'], ['all', 'الكل'], ['custom', 'مخصص']].forEach(function (pair) {
+      chips.appendChild(h('button', {
+        class: 'chip',
+        type: 'button',
+        'aria-pressed': reportRange.key === pair[0] ? 'true' : 'false',
+        text: pair[1],
+        onclick: function () {
+          if (pair[0] === 'custom') { openRangeSheet(ctx); return; }
+          reportRange.key = pair[0];
+          ctx.refresh();
+        }
+      }));
+    });
+    wrap.appendChild(chips);
+
+    wrap.appendChild(h('div', { class: 'section-title' },
+      h('span', { class: 'ltr-num', text: period.from ? F.formatDate(period.from) + ' - ' + F.formatDate(period.to) : 'كل البيانات' }),
+      h('span', { class: 'num', text: totals.count + ' ' + loadsWord(totals.count) })
+    ));
+
+    if (!loads.length) {
+      wrap.appendChild(U.emptyState({
+        icon: 'chart',
+        title: 'مفيش تكعيبات في الفترة دي',
+        text: 'غيّر الفترة أو سجّل تكعيبة الأول.',
+        actionLabel: 'تسجيل تكعيبة',
+        onAction: function () { openLoadForm(null, ctx); }
+      }));
+      return wrap;
+    }
+
+    wrap.appendChild(h('div', { class: 'section-title' }, h('span', { text: 'حسب العربية' })));
+    wrap.appendChild(reportTable(
+      ['العربية', 'تكعيبات', 'الكمية م³'],
+      store.byVehicle(loads).map(function (row) { return [row.label, row.count, F.formatQty(row.qty)]; }),
+      'الإجمالي',
+      totals
+    ));
+
+    wrap.appendChild(h('div', { class: 'section-title' }, h('span', { text: 'حسب نوع التوريد' })));
+    wrap.appendChild(reportTable(
+      ['نوع التوريد', 'تكعيبات', 'الكمية م³'],
+      store.bySupplyType(loads).map(function (row) { return [row.label, row.count, F.formatQty(row.qty)]; }),
+      'الإجمالي',
+      totals
+    ));
+
+    wrap.appendChild(h('div', { class: 'btn-row' },
+      h('button', {
+        class: 'btn btn-primary btn-block',
+        type: 'button',
+        'data-testid': 'reports-export',
+        onclick: function () { exportExcelFor(loads, period.from ? period : null); }
+      }, U.icon('download'), 'تصدير Excel')
+    ));
+    return wrap;
+  }
+
+  function openRangeSheet(ctx) {
+    var fromInput = h('input', {
+      class: 'input num',
+      type: 'text',
+      inputmode: 'numeric',
+      value: reportRange.from ? F.formatDate(reportRange.from) : F.formatDate(F.monthRange(F.todayISO()).from)
+    });
+    var toInput = h('input', {
+      class: 'input num',
+      type: 'text',
+      inputmode: 'numeric',
+      value: reportRange.to ? F.formatDate(reportRange.to) : F.formatDate(F.todayISO())
+    });
+    var errorBox = h('div', { class: 'hint', hidden: true });
+    U.sheet({
+      title: 'فترة مخصصة',
+      body: h('div', {},
+        U.field('من تاريخ', fromInput, { required: true }),
+        U.field('إلى تاريخ', toInput, { required: true }),
+        errorBox
+      ),
+      footer: [
+        h('button', { class: 'btn', type: 'button', onclick: function () { U.closeSheet(); } }, 'إلغاء'),
+        h('button', {
+          class: 'btn btn-primary',
+          type: 'button',
+          onclick: function () {
+            var from = F.parseDate(fromInput.value);
+            var to = F.parseDate(toInput.value);
+            if (!from.ok || !to.ok) {
+              errorBox.textContent = 'التواريخ لازم تكون يوم/شهر/سنة';
+              errorBox.hidden = false;
+              return;
+            }
+            if (from.iso > to.iso) {
+              errorBox.textContent = 'تاريخ البداية بعد النهاية';
+              errorBox.hidden = false;
+              return;
+            }
+            reportRange.key = 'custom';
+            reportRange.from = from.iso;
+            reportRange.to = to.iso;
+            U.closeSheet();
+            ctx.refresh();
+          }
+        }, 'تطبيق')
+      ]
+    });
+  }
+
   function data(ctx) {
     var store = H.store;
     var wrap = h('div', { 'data-testid': 'screen-data' });
@@ -802,13 +954,12 @@
     });
   }
 
-  function exportExcel(ctx) {
+  // The workbook model, built once for the data screen (all data) and the
+  // reports screen (one period).
+  function excelModel(loads, period) {
     var store = H.store;
-    var loads = store.sortedLoads(store.loads());
-    if (!loads.length) { U.toast('مفيش تكعيبات تتصدر'); return; }
-    if (!window.ExcelJS) { U.toast('مكتبة Excel مش محملة'); return; }
-    var model = {
-      period: null,
+    return {
+      period: period || null,
       rows: loads.map(function (load) {
         return {
           date: load.date,
@@ -825,15 +976,27 @@
       bySupplyType: store.bySupplyType(loads),
       totals: store.totals(loads)
     };
+  }
+
+  function exportExcelFor(loads, period) {
+    if (!loads.length) { U.toast('مفيش تكعيبات تتصدر'); return; }
+    if (!window.ExcelJS) { U.toast('مكتبة Excel مش محملة'); return; }
+    var model = excelModel(loads, period);
     var workbook = H.xlsx.build(window.ExcelJS, model, H.xlsx.paletteFromCSS(document));
     workbook.xlsx.writeBuffer().then(function (buffer) {
       var bytes = new Uint8Array(buffer);
-      var name = H.xlsx.fileName('hamoola');
+      var name = period && period.from
+        ? H.xlsx.fileName('hamoola', period.from, period.to)
+        : H.xlsx.fileName('hamoola');
       U.saveBytes(name, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       U.toast('اتصدّر: ' + name);
     }).catch(function () {
       U.toast('التصدير فشل، جرّب تاني');
     });
+  }
+
+  function exportExcel(ctx) {
+    exportExcelFor(H.store.sortedLoads(H.store.loads()), null);
   }
 
   function clearAll(ctx) {
@@ -857,6 +1020,7 @@
     vehicles: vehicles,
     vehicleDetail: vehicleDetail,
     types: types,
+    reports: reports,
     data: data,
     openLoadForm: openLoadForm,
     openVehicleForm: openVehicleForm,

@@ -129,6 +129,15 @@
     return { from: first, to: p.y + '-' + pad2(p.m) + '-' + pad2(lastDay) };
   }
 
+  function lastNDaysRange(iso, days) {
+    return { from: addDays(iso, -(days - 1)), to: iso };
+  }
+
+  function prevMonthRange(iso) {
+    var p = parts(iso);
+    return monthRange(addDays(p.y + '-' + pad2(p.m) + '-01', -1));
+  }
+
   function inRange(iso, from, to) {
     if (from && iso < from) { return false; }
     if (to && iso > to) { return false; }
@@ -162,6 +171,8 @@
     addDays: addDays,
     weekdayName: weekdayName,
     monthRange: monthRange,
+    lastNDaysRange: lastNDaysRange,
+    prevMonthRange: prevMonthRange,
     inRange: inRange,
     plateKey: plateKey,
     pad2: pad2
