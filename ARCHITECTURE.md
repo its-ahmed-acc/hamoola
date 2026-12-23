@@ -84,10 +84,12 @@ secrets, so every CI build installs over the last one.
 The signature is not Manus's, so installing 2.0.0 over 1.0.1 needs a backup,
 uninstall, install, restore. The backup format is compatible both ways.
 
-## 5. Deliberately out of scope (for now)
+## 5. Deliberately out of scope
 
 Money of any kind: no prices, invoices, payments, statements or vehicle
-expenses. The reports screen and the designed Excel for periods and per-supply
-type are the next build; the aggregation they need (`store.byVehicle`,
-`store.bySupplyType`, `store.totals`, `store.filterLoads`) already exists and is
-tested.
+expenses. The user removed those modules from the plan, so no screen may show a
+price or a total in money.
+
+Period ranges are computed in `format.js` (`monthRange`, `prevMonthRange`,
+`lastNDaysRange`) and are the only source of a report period; the reports screen
+and the Excel export both take a `{from, to}` pair from there.

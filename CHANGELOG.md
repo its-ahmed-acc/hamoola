@@ -1,5 +1,17 @@
 # CHANGELOG.md
 
+## 2.0.1 - 2026-12-23
+
+Added
+- التقارير tab: period (this month, last month, last 7 days, all, custom from/to),
+  a per-vehicle table and a per-supply-type table, each with a total row.
+- The Excel export takes the chosen period, writes it into the subtitle row and
+  into the file name, and exports only that period's loads.
+
+Changed
+- `build.sh` takes versionName and versionCode from package.json, so a local
+  build and a CI build of the same commit carry the same version.
+
 ## 2.0.0 - 2026-12-23
 
 First build of the rebuild. Replaces the Expo/React Native 1.0.1 app that Manus
