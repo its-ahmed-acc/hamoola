@@ -210,10 +210,8 @@
       if (!F.inRange(l.date, f.from, f.to)) { return false; }
       if (f.vehicleId && l.vehicleId !== f.vehicleId) { return false; }
       if (f.supplyTypeId && l.supplyTypeId !== f.supplyTypeId) { return false; }
-      if (f.text) {
-        var needle = F.toLatinDigits(F.collapse(f.text)).toLowerCase();
-        var hay = F.toLatinDigits(vehicleName(l.vehicleId) + ' ' + supplyTypeName(l.supplyTypeId) + ' ' + l.notes).toLowerCase();
-        if (hay.indexOf(needle) === -1) { return false; }
+      if (f.text && !F.matches(vehicleName(l.vehicleId) + ' ' + supplyTypeName(l.supplyTypeId) + ' ' + l.notes, f.text)) {
+        return false;
       }
       return true;
     }));
@@ -277,6 +275,30 @@
       row.qty += l.qty;
     });
     return rows.filter(function (r) { return r.count > 0; }).sort(function (a, b) { return b.qty - a.qty || b.count - a.count; });
+  }
+
+  function typesForVehicle(vehicleId) {
+    var vehicle = vehicleId ? vehicleById(vehicleId) : null;
+    var allowed = vehicle && vehicle.supplyTypeIds && vehicle.supplyTypeIds.length ? vehicle.supplyTypeIds : null;
+    if (!allowed) { return supplyTypes(); }
+    return state.supplyTypes.filter(function (type) { return allowed.indexOf(type.id) !== -1; });
+  }
+
+  function allowTypeForVehicle(vehicleId, typeId) {
+    var vehicle = vehicleById(vehicleId);
+    if (!vehicle || !supplyTypeById(typeId)) { return { ok: false }; }
+    if (vehicle.supplyTypeIds.indexOf(typeId) === -1) {
+      vehicle.supplyTypeIds.push(typeId);
+      vehicle.updatedAt = nowISO();
+      save();
+    }
+    return { ok: true };
+  }
+
+  function searchVehicles(query) {
+    return state.vehicles.filter(function (v) {
+      return F.matches(v.plate + ' ' + v.trailerNo + ' ' + v.notes, query);
+    });
   }
 
   function loadsForVehicle(vehicleId) {
@@ -501,6 +523,9 @@
     byVehicle: byVehicle,
     bySupplyType: bySupplyType,
     loadsForVehicle: loadsForVehicle,
+    typesForVehicle: typesForVehicle,
+    allowTypeForVehicle: allowTypeForVehicle,
+    searchVehicles: searchVehicles,
     loadCountForVehicle: loadCountForVehicle,
     loadCountForSupplyType: loadCountForSupplyType,
     addVehicle: addVehicle,

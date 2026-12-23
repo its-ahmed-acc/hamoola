@@ -24,7 +24,8 @@
     return {
       go: go,
       refresh: render,
-      openVehicle: openVehicle
+      openVehicle: openVehicle,
+      openTypes: openTypes
     };
   }
 
@@ -108,10 +109,21 @@
     }
 
     var view = document.getElementById('view');
+    var pendingFocus = view.dataset.pendingFocus || '';
     U.clear(view);
     viewNode = node;
     view.appendChild(node);
     view.scrollTop = 0;
+    // Typing in a search field re-renders the screen; put the caret back where
+    // the user left it instead of dropping focus on every keystroke.
+    if (pendingFocus) {
+      var field = document.getElementById(pendingFocus);
+      if (field) {
+        field.focus();
+        try { field.setSelectionRange(field.value.length, field.value.length); } catch (error) { /* not a text field */ }
+      }
+      view.dataset.pendingFocus = '';
+    }
   }
 
   // The data screen needs to reach the types screen, which is a stack screen.
@@ -122,6 +134,12 @@
   }
 
   function boot() {
+    window.addEventListener('error', function (event) {
+      if (window.console && window.console.error) {
+        window.console.error(event && event.message ? event.message : event);
+      }
+      U.toast('حصل خطأ، جرّب تاني');
+    });
     H.store.load();
 
     var params = window.location.search.replace(/^\?/, '').split('&');

@@ -158,6 +158,24 @@
       .toUpperCase();
   }
 
+  // The key a search compares: digits in Latin, no tashkeel, one form of the
+  // alef, ta marbuta and alef maqsura, no spaces or punctuation.
+  function searchKey(value) {
+    return collapse(toLatinDigits(value))
+      .replace(/[\u064B-\u0652\u0670]/g, '')
+      .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/[\s\-_/.]/g, '')
+      .toLowerCase();
+  }
+
+  function matches(value, query) {
+    var needle = searchKey(query);
+    if (!needle) { return true; }
+    return searchKey(value).indexOf(needle) !== -1;
+  }
+
   H.format = {
     toLatinDigits: toLatinDigits,
     collapse: collapse,
@@ -175,6 +193,8 @@
     prevMonthRange: prevMonthRange,
     inRange: inRange,
     plateKey: plateKey,
+    searchKey: searchKey,
+    matches: matches,
     pad2: pad2
   };
 })(window.H = window.H || {});

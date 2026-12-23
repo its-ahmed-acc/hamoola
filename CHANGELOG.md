@@ -1,5 +1,27 @@
 # CHANGELOG.md
 
+## 2.0.3 - 2026-12-23
+
+Fixed, from what he hit on the phone
+- «أنواع التوريد» in البيانات went to الرئيسية instead of the types screen: the row
+  called a tab route that does not exist, so the router fell back to home. It
+  now opens the types screen, and the types screen carries a visible
+  «إضافة نوع توريد» button under the list as well as the one in the app bar.
+- The load form no longer focuses a field when it opens. On the phone that
+  opened the keyboard as the sheet appeared, and the first back press then
+  closed the sheet, which looks exactly like "the add button does nothing".
+- The sheet overlay is sized with top/bottom/inset-inline instead of the `inset`
+  shorthand, which older WebViews ignore, leaving the sheet off screen.
+- A thrown error now shows a short toast instead of failing silently.
+
+Added
+- Search by plate on التكعيبات and on العربيات, matching Arabic letters and
+  digits in any form and ignoring spaces, combined with the existing filters.
+- A flow gate (`tools/flow-check.mjs`) that taps the real add buttons: both on
+  الرئيسية, the one in the app bar, the types path from البيانات, a vehicle and a
+  load, then reloads the page and proves each record persisted. It runs in
+  check.sh and in CI.
+
 ## 2.0.1 - 2026-12-23
 
 Added

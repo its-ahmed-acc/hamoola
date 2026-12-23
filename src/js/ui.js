@@ -99,8 +99,9 @@
     host.appendChild(panel);
     sheetOpen = true;
     document.documentElement.style.overflow = 'hidden';
-    var focusable = panel.querySelector('input, select, textarea, button');
-    if (focusable && opts.focus !== false) { focusable.focus(); }
+    // No field is focused on purpose: opening the soft keyboard as the sheet
+    // appears resizes the WebView, and the first back press then lands on the
+    // sheet instead of the keyboard. The user taps the field he wants.
     return { body: body, panel: panel };
   }
 

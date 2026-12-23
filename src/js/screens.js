@@ -8,6 +8,7 @@
   var h = U.h;
 
   var loadsFilter = { key: 'all', from: '', to: '', vehicleId: '', supplyTypeId: '', text: '' };
+  var vehicleSearch = { text: '' };
 
   function loadsWord(count) {
     if (count === 1) { return 'تكعيبة'; }
@@ -172,7 +173,16 @@
       U.field('نوع التوريد', typeField, { required: true }),
       U.field('الكمية بالمتر المكعب', qtyInput, { required: true }),
       U.field('ملاحظات', notesInput, {}),
-      types.length ? null : h('p', { class: 'hint', text: 'مفيش أنواع توريد. ضيفها من البيانات عشان تقدر تسجل تكعيبة.' }),
+      types.length ? null : h('div', { class: 'hint' },
+        h('span', { text: 'مفيش أنواع توريد، والتكعيبة محتاجة نوع. ضيفها من البيانات.' }),
+        h('div', { class: 'btn-row' },
+          h('button', {
+            class: 'btn btn-primary btn-block',
+            type: 'button',
+            onclick: function () { U.closeSheet(); ctx.openTypes(); }
+          }, U.icon('plus'), 'إضافة نوع توريد')
+        )
+      ),
       errorBox
     );
 
@@ -502,9 +512,34 @@
     return { from: '', to: '' };
   }
 
+  function searchBar(id, value, onInput) {
+    var input = h('input', {
+      id: id,
+      class: 'input',
+      type: 'search',
+      inputmode: 'search',
+      autocomplete: 'off',
+      autocapitalize: 'off',
+      spellcheck: 'false',
+      'aria-label': 'ابحث برقم العربية',
+      placeholder: 'رقم العربية',
+      value: value || ''
+    });
+    input.addEventListener('input', function () {
+      document.getElementById('view').dataset.pendingFocus = id;
+      onInput(input.value);
+    });
+    return h('div', { class: 'searchbar' }, U.icon('search'), input);
+  }
+
   function loads(ctx) {
     var store = H.store;
     var wrap = h('div', { 'data-testid': 'screen-loads' });
+
+    wrap.appendChild(searchBar('loadSearch', loadsFilter.text, function (value) {
+      loadsFilter.text = value;
+      ctx.refresh();
+    }));
 
     var chips = h('div', { class: 'chipbar' });
     [['all', 'الكل'], ['today', 'النهارده'], ['week', '٧ أيام'], ['month', 'الشهر']].forEach(function (pair) {
@@ -618,8 +653,18 @@
   function vehicles(ctx) {
     var store = H.store;
     var wrap = h('div', { 'data-testid': 'screen-vehicles' });
-    var list = store.vehicles();
-    if (!list.length) {
+    var all = store.vehicles();
+    var query = vehicleSearch.text;
+    var list = query ? store.searchVehicles(query) : all;
+
+    if (all.length) {
+      wrap.appendChild(searchBar('vehicleSearch', query, function (value) {
+        vehicleSearch.text = value;
+        ctx.refresh();
+      }));
+    }
+
+    if (!all.length) {
       wrap.appendChild(U.emptyState({
         icon: 'truck',
         title: 'مفيش عربيات مسجلة',
@@ -629,6 +674,17 @@
       }));
       return wrap;
     }
+    if (!list.length) {
+      wrap.appendChild(U.emptyState({
+        icon: 'search',
+        title: 'مفيش عربية بالرقم ده',
+        text: 'جرّب جزء من الرقم، أو شيل البحث.',
+        actionLabel: 'شيل البحث',
+        onAction: function () { vehicleSearch.text = ''; ctx.refresh(); }
+      }));
+      return wrap;
+    }
+
     wrap.appendChild(h('div', { class: 'section-title' },
       h('span', { text: list.length + ' عربية' })
     ));
@@ -719,6 +775,14 @@
         U.icon('chev')
       ));
     });
+    wrap.appendChild(h('div', { class: 'btn-row' },
+      h('button', {
+        class: 'btn btn-primary btn-block',
+        type: 'button',
+        'data-testid': 'add-type',
+        onclick: function () { openTypeForm(null, ctx); }
+      }, U.icon('plus'), 'إضافة نوع توريد')
+    ));
     return wrap;
   }
 
@@ -899,7 +963,7 @@
       );
     }
 
-    wrap.appendChild(actionRow('file', 'أنواع التوريد', store.supplyTypes().length + ' نوع', function () { ctx.go('types'); }));
+    wrap.appendChild(actionRow('file', 'أنواع التوريد', 'إضافة وتعديل · ' + store.supplyTypes().length + ' أنواع', function () { ctx.openTypes(); }));
     wrap.appendChild(actionRow('download', 'نسخة احتياطية', 'ملف JSON تنقله أو تحتفظ بيه', function () { exportBackup(); }));
     wrap.appendChild(actionRow('upload', 'استعادة نسخة', 'من ملف JSON', function () { restoreBackup(ctx); }));
     wrap.appendChild(actionRow('chart', 'تصدير Excel', 'التكعيبات وحسب العربية وحسب النوع', function () { exportExcel(ctx); }));

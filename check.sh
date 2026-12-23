@@ -12,7 +12,7 @@ set -uo pipefail
 
 STANDARDS_VERSION="1.0.0"
 PROJECT_TYPE="web"
-GATES="docs secrets design imports js_syntax unit layout apk"
+GATES="docs secrets design imports js_syntax unit flows layout apk"
 FAST_GATES="docs secrets design unit"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -152,6 +152,20 @@ gate_layout() {
   if [ "$rc" -eq 2 ]; then echo "$(printf '%s\n' "$out" | tail -1)"; return 2; fi
   if [ "$rc" -ne 0 ]; then
     printf '%s\n' "$out" | head -20
+    return 1
+  fi
+  printf '%s\n' "$out" | tail -1
+}
+
+gate_flows() {
+  have node || { echo "node not installed"; return 2; }
+  [ -f tools/flow-check.mjs ] || { echo "tools/flow-check.mjs missing"; return 2; }
+  local out rc
+  out="$(node tools/flow-check.mjs 2>&1)"
+  rc=$?
+  if [ "$rc" -eq 2 ]; then printf '%s\n' "$out" | tail -1; return 2; fi
+  if [ "$rc" -ne 0 ]; then
+    printf '%s\n' "$out" | grep -E 'FAIL|failure' | head -12
     return 1
   fi
   printf '%s\n' "$out" | tail -1

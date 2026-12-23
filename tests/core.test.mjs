@@ -234,6 +234,59 @@ test("reports add up: per vehicle, per type and the total agree", () => {
   assert.equal(none.length, 0);
 });
 
+test("search by plate ignores spaces, letter variants and Arabic digits", () => {
+  assert.equal(F.matches("أ ب ج 1234", "ابج"), true);
+  assert.equal(F.matches("أ ب ج 1234", "أ ب ج"), true);
+  assert.equal(F.matches("أ ب ج ١٢٣٤", "1234"), true);
+  assert.equal(F.matches("أ ب ج 1234", "1234"), true);
+  assert.equal(F.matches("أ ب ج 1234", " 1234 "), true);
+  assert.equal(F.matches("س ص ع 9087", "1234"), false);
+  assert.equal(F.matches("أ ب ج 1234", ""), true);
+  assert.equal(F.matches("ق ر 8877 مقطورة كبيرة", "مقطورة"), true);
+});
+
+test("the loads filter combines the plate search with the other filters", () => {
+  const store = freshStore();
+  const sand = store.addSupplyType("تربة ورمال").id;
+  const stone = store.addSupplyType("سن").id;
+  const one = store.addVehicle({ plate: "أ ب ج 1234" }).id;
+  const two = store.addVehicle({ plate: "س ص ع 9087" }).id;
+  store.addLoad({ date: "2026-12-01", vehicleId: one, supplyTypeId: sand, qty: "10" });
+  store.addLoad({ date: "2026-12-02", vehicleId: one, supplyTypeId: stone, qty: "5" });
+  store.addLoad({ date: "2026-12-02", vehicleId: two, supplyTypeId: sand, qty: "7" });
+
+  assert.equal(store.filterLoads({ text: "1234" }).length, 2);
+  assert.equal(store.filterLoads({ text: "1234", supplyTypeId: stone }).length, 1);
+  assert.equal(store.filterLoads({ text: "1234", from: "2026-12-02", to: "2026-12-02" }).length, 1);
+  assert.equal(store.filterLoads({ text: "9087" }).length, 1);
+  assert.equal(store.filterLoads({ text: "ابج" }).length, 2, "Arabic letters without hamza must match");
+  assert.equal(store.filterLoads({ text: "٩٠٨٧" }).length, 1, "Arabic-Indic digits must match");
+});
+
+test("a supply type added later is usable at once and shows up in the reports", () => {
+  const store = freshStore();
+  const vehicle = store.addVehicle({ plate: "1111" }).id;
+  const created = store.addSupplyType("ردم ودفان");
+  assert.equal(created.ok, true);
+  assert.equal(store.supplyTypeById(created.id).name, "ردم ودفان");
+  store.addLoad({ date: "2026-12-05", vehicleId: vehicle, supplyTypeId: created.id, qty: "3" });
+  const rows = store.bySupplyType(store.filterLoads({ from: "2026-12-01", to: "2026-12-31" }));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].label, "ردم ودفان");
+  assert.equal(rows[0].qty, 3000);
+});
+
+test("a type added for a vehicle that only allows some types is allowed on it", () => {
+  const store = freshStore();
+  const stone = store.addSupplyType("سن").id;
+  const vehicle = store.addVehicle({ plate: "2222", supplyTypeIds: [stone] }).id;
+  const created = store.addSupplyType("رمل");
+  store.allowTypeForVehicle(vehicle, created.id);
+  assert.equal(store.vehicleById(vehicle).supplyTypeIds.length, 2);
+  assert.equal(store.typesForVehicle(vehicle).length, 2);
+  assert.equal(store.typesForVehicle(null).length, 2);
+});
+
 test("loads group by date, newest first", () => {
   const store = freshStore();
   const { typeId, vehicleId } = seed(store);
