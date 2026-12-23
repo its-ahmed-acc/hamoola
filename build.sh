@@ -14,8 +14,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-VERSION_NAME="${VERSION_NAME:-2.0.0}"
-VERSION_CODE="${VERSION_CODE:-20000}"
+# The version comes from package.json so a local build and a CI build of the
+# same commit carry the same versionName and versionCode.
+PKG_VERSION="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' package.json | head -1)"
+PKG_VERSION="${PKG_VERSION:-2.0.1}"
+VERSION_NAME="${VERSION_NAME:-$PKG_VERSION}"
+IFS=. read -r V_MAJOR V_MINOR V_PATCH <<< "$PKG_VERSION"
+VERSION_CODE="${VERSION_CODE:-$(( V_MAJOR * 10000 + V_MINOR * 100 + V_PATCH ))}"
 OUT="$ROOT/build"
 
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
